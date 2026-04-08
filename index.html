@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Taul Equipment — Social Media Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:wght@300;400;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:        #0c1a0c;
+    --surface:   #111e11;
+    --surface2:  #162016;
+    --border:    #1e301e;
+    --gold:      #c8960c;
+    --gold-dim:  #8b6610;
+    --text:      #e0d8c6;
+    --muted:     #607060;
+    --error-bg:  #2a0808;
+    --error-bd:  #6a1f1f;
+    --error-tx:  #ffaaaa;
+    --success:   #5ab85a;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Source Serif 4', Georgia, serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.6;
+  }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 40px 20px 60px;
+  }
+
+  /* ── API Key banner ── */
+  #key-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 36px;
+    animation: fadeUp 0.4s ease both;
+  }
+  #key-section.hidden { display: none; }
+
+  #key-section p {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+  #key-section p strong { color: var(--gold); }
+  #key-row { display: flex; gap: 10px; }
+  #api-key-input {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    letter-spacing: 0.05em;
+  }
+  #api-key-input:focus { border-color: var(--gold-dim); }
+  #save-key-btn {
+    background: var(--gold);
+    color: #0c1a0c;
+    border: none;
+    border-radius: 7px;
+    padding: 10px 20px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    letter-spacing: 0.05em;
+  }
+  #save-key-btn:hover { background: #d4a012; }
+  #key-status {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--success);
+    margin-top: 8px;
+    min-height: 16px;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: fadeUp 0.5s ease 0.1s both;
+  }
+  .header-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.35em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: clamp(28px, 5vw, 42px);
+    font-weight: 900;
+    color: #f0e8d4;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .header h1 span { color: var(--gold); }
+  .header-sub {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── Section label ── */
+  .section-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  /* ── Brand grid ── */
+  .brand-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+  .brand-btn {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 9px;
+    padding: 11px 14px;
+    cursor: pointer;
+    text-align: left;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .brand-btn:hover { border-color: var(--gold-dim); color: var(--text); }
+  .brand-btn.active { color: #f0e8d4; }
+
+  /* ── Platform row ── */
+  .platform-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .plat-btn {
+    flex: 1;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 8px;
+    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .plat-btn:hover { border-color: var(--gold-dim); color: var(--text); }
+  .plat-btn.active {
+    border-color: var(--gold);
+    background: rgba(200,150,12,0.1);
+    color: #f0e8d4;
+  }
+
+  /* ── Select / Textarea ── */
+  select, textarea {
+    width: 100%;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 9px;
+    padding: 12px 14px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    margin-bottom: 28px;
+    transition: border-color 0.15s;
+  }
+  select:focus, textarea:focus { border-color: var(--gold-dim); }
+  select { cursor: pointer; }
+  textarea { resize: vertical; }
+  select option { background: #111e11; }
+
+  /* ── Generate button ── */
+  #gen-btn {
+    width: 100%;
+    padding: 18px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, var(--gold-dim), var(--gold));
+    color: #0c1a0c;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    margin-bottom: 28px;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  #gen-btn:hover:not(:disabled) { opacity: 0.92; transform: translateY(-1px); }
+  #gen-btn:active:not(:disabled) { transform: translateY(0); }
+  #gen-btn:disabled {
+    background: var(--border);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+
+  /* ── Error ── */
+  #error-box {
+    background: var(--error-bg);
+    border: 1px solid var(--error-bd);
+    border-radius: 8px;
+    padding: 16px 18px;
+    color: var(--error-tx);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+    display: none;
+  }
+  #error-box.visible { display: block; }
+
+  /* ── Spinner ── */
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(12,26,12,0.3);
+    border-top-color: #0c1a0c;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  /* ── Results ── */
+  #results { display: none; }
+  #results.visible { display: block; animation: fadeUp 0.4s ease; }
+  .results-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: block;
+  }
+  .post-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .post-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+  }
+  .post-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .post-text {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #d0c8b4;
+    white-space: pre-wrap;
+    margin-bottom: 16px;
+    font-family: 'Source Serif 4', Georgia, serif;
+  }
+  .copy-btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .copy-btn:hover { border-color: var(--gold-dim); color: var(--text); }
+  .copy-btn.copied { color: var(--success); border-color: var(--success); background: rgba(90,184,90,0.08); }
+
+  .regen-note {
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  /* Divider */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 8px 0 28px;
+  }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Staggered section animations */
+  .section { animation: fadeUp 0.4s ease both; }
+  .s1 { animation-delay: 0.15s; }
+  .s2 { animation-delay: 0.22s; }
+  .s3 { animation-delay: 0.29s; }
+  .s4 { animation-delay: 0.36s; }
+  .s5 { animation-delay: 0.43s; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- API Key Section -->
+  <div id="key-section">
+    <p>
+      <strong>One-time setup:</strong> Enter your Anthropic API key below. It stays in your browser only — never sent anywhere except directly to Anthropic's API. Get a key at <strong>console.anthropic.com</strong>
+    </p>
+    <div id="key-row">
+      <input id="api-key-input" type="password" placeholder="sk-ant-api03-..." autocomplete="off" />
+      <button id="save-key-btn" onclick="saveKey()">Save Key</button>
+    </div>
+    <div id="key-status"></div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-eyebrow">Taul Equipment Inc. &nbsp;·&nbsp; Cecilia, KY</div>
+    <h1>Social Media<br/><span>Generator</span></h1>
+    <div class="header-sub">9 brands &nbsp;·&nbsp; Facebook &nbsp;·&nbsp; Instagram &nbsp;·&nbsp; X/Twitter</div>
+  </div>
+
+  <!-- 1 · Brand -->
+  <div class="section s1">
+    <span class="section-label">1 &nbsp;·&nbsp; Select Brand</span>
+    <div class="brand-grid" id="brand-grid"></div>
+  </div>
+
+  <!-- 2 · Platform -->
+  <div class="section s2">
+    <span class="section-label">2 &nbsp;·&nbsp; Select Platform</span>
+    <div class="platform-row" id="platform-row"></div>
+  </div>
+
+  <!-- 3 · Post Type -->
+  <div class="section s3">
+    <span class="section-label">3 &nbsp;·&nbsp; Post Type</span>
+    <select id="post-type">
+      <option value="">Choose a post type...</option>
+      <option>New Inventory Arrival</option>
+      <option>Seasonal Promotion / Deal</option>
+      <option>Spring Open House (May 8–9)</option>
+      <option>Service Reminder</option>
+      <option>Customer Testimonial Spotlight</option>
+      <option>Brand Feature / Spec Highlight</option>
+      <option>Hiring / We're Recruiting</option>
+      <option>Community / Local Pride</option>
+      <option>Finance Deal / 0% Offer</option>
+      <option>Custom / Other</option>
+    </select>
+  </div>
+
+  <!-- 4 · Details -->
+  <div class="section s4">
+    <span class="section-label">4 &nbsp;·&nbsp; Additional Details (optional)</span>
+    <textarea id="custom-notes" rows="3"
+      placeholder='e.g. "Kioti CK2610 just arrived, $189/mo at 0% for 60 months" or "May 8-9 open house, food trucks, door prizes, all brands on display"'></textarea>
+  </div>
+
+  <!-- Generate -->
+  <div class="section s5">
+    <button id="gen-btn" onclick="generate()" disabled>⚡ &nbsp;Generate 3 Post Options</button>
+  </div>
+
+  <!-- Error -->
+  <div id="error-box"></div>
+
+  <!-- Results -->
+  <div id="results">
+    <span class="results-label" id="results-label"></span>
+    <div id="posts-container"></div>
+    <p class="regen-note">Not quite right? Adjust details above and regenerate.</p>
+  </div>
+
+</div>
+
+<script>
+// ── Data ─────────────────────────────────────────────────────────────────
+const BRANDS = [
+  { id:'mahindra', label:'Mahindra Tractors',      color:'#c41e3a', emoji:'🚜' },
+  { id:'kioti',    label:'Kioti Tractors',          color:'#e87722', emoji:'🟠' },
+  { id:'deutz',    label:'Deutz-Fahr',              color:'#00843d', emoji:'🟢' },
+  { id:'badboyy',  label:'Bad Boy Mowers',          color:'#c8960c', emoji:'⚡' },
+  { id:'ferris',   label:'Ferris Mowers',           color:'#003087', emoji:'💙' },
+  { id:'wright',   label:'Wright Mfg',              color:'#6d1f7e', emoji:'🟣' },
+  { id:'vermeer',  label:'Vermeer Ag',              color:'#d4820a', emoji:'🌾' },
+  { id:'roxor',    label:'Roxor / Powersports',     color:'#555555', emoji:'🏔️' },
+  { id:'taul',     label:'Taul Equipment (General)',color:'#4a7c59', emoji:'🏢' },
+];
+
+const BRAND_CONTEXT = {
+  mahindra: "Mahindra tractors — full-size utility and row crop tractors for serious farmers. Emphasize reliability, value, and local dealer support from Taul Equipment in Cecilia, KY.",
+  kioti:    "Kioti tractors — newly added line at Taul Equipment. Compact to utility class. Great value, well-built machines. Build awareness that Kioti is now available locally.",
+  deutz:    "Deutz-Fahr — premium European ag equipment for serious operators. Professional, performance-forward tone.",
+  badboyy:  "Bad Boy Mowers — zero-turn mowers for residential and commercial. 2-year unit warranty, separate 3-year engine warranty from Kohler or Kawasaki. Seasonal urgency, deal-driven.",
+  ferris:   "Ferris Mowers — premium zero-turn with suspension systems. Commercial-grade ride comfort. Target lawn care pros and serious homeowners.",
+  wright:   "Wright Manufacturing — commercial walk-behinds and standers. Compact, productive, built for pros.",
+  vermeer:  "Vermeer Ag — hay and forage equipment: round balers, disc mowers. Target Central KY hay producers and livestock farmers.",
+  roxor:    "Roxor off-road vehicles and powersports. Adventure, utility, farm use. Fun, rugged, capable.",
+  taul:     "Taul Equipment Inc. in Cecilia, KY — multi-line ag, construction, and outdoor power dealership serving Hardin, Grayson, Meade, LaRue, and Hart counties in Central Kentucky.",
+};
+
+const PLATFORM_INSTRUCTIONS = {
+  facebook:  "Write a conversational Facebook post. 3-5 sentences. Friendly, direct Southern dealership voice. End with a call to action (call us, stop by, DM us). No hashtags.",
+  instagram: "Write an Instagram caption. 2-3 punchy sentences, then a blank line, then 10-15 relevant hashtags. Use 1-2 emojis naturally.",
+  twitter:   "Write a single X/Twitter post under 260 characters. Sharp and punchy. 1-2 hashtags max.",
+};
+
+// ── State ─────────────────────────────────────────────────────────────────
+let selectedBrand    = null;
+let selectedPlatform = null;
+
+// ── API Key ───────────────────────────────────────────────────────────────
+function saveKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key.startsWith('sk-')) {
+    document.getElementById('key-status').textContent = '⚠ Key should start with sk-ant-...';
+    document.getElementById('key-status').style.color = '#ffaaaa';
+    return;
+  }
+  sessionStorage.setItem('taul_api_key', key);
+  document.getElementById('key-status').textContent = '✓ Key saved for this session';
+  document.getElementById('key-status').style.color = '#5ab85a';
+  document.getElementById('key-section').classList.add('hidden');
+  checkCanGenerate();
+}
+
+function getKey() {
+  return sessionStorage.getItem('taul_api_key') || '';
+}
+
+// ── Render Brand Buttons ──────────────────────────────────────────────────
+function renderBrands() {
+  const grid = document.getElementById('brand-grid');
+  BRANDS.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'brand-btn';
+    btn.id = 'brand-' + b.id;
+    btn.innerHTML = `<span>${b.emoji}</span><span>${b.label}</span>`;
+    btn.style.borderColor = '#1e301e';
+    btn.onclick = () => selectBrand(b.id, b.color);
+    grid.appendChild(btn);
+  });
+}
+
+function selectBrand(id, color) {
+  selectedBrand = id;
+  BRANDS.forEach(b => {
+    const btn = document.getElementById('brand-' + b.id);
+    if (b.id === id) {
+      btn.classList.add('active');
+      btn.style.borderColor = color;
+      btn.style.background  = color + '22';
+    } else {
+      btn.classList.remove('active');
+      btn.style.borderColor = '#1e301e';
+      btn.style.background  = '#111e11';
+    }
+  });
+  checkCanGenerate();
+}
+
+// ── Render Platform Buttons ───────────────────────────────────────────────
+function renderPlatforms() {
+  const row = document.getElementById('platform-row');
+  [['facebook','Facebook'],['instagram','Instagram'],['twitter','X / Twitter']].forEach(([id, label]) => {
+    const btn = document.createElement('button');
+    btn.className = 'plat-btn';
+    btn.id = 'plat-' + id;
+    btn.textContent = label;
+    btn.onclick = () => selectPlatform(id);
+    row.appendChild(btn);
+  });
+}
+
+function selectPlatform(id) {
+  selectedPlatform = id;
+  ['facebook','instagram','twitter'].forEach(p => {
+    document.getElementById('plat-' + p).classList.toggle('active', p === id);
+  });
+  checkCanGenerate();
+}
+
+// ── Validate form ─────────────────────────────────────────────────────────
+function checkCanGenerate() {
+  const postType = document.getElementById('post-type').value;
+  const hasKey   = !!getKey();
+  const ok = selectedBrand && selectedPlatform && postType && hasKey;
+  document.getElementById('gen-btn').disabled = !ok;
+}
+document.getElementById('post-type').addEventListener('change', checkCanGenerate);
+
+// ── Parse posts from raw text ─────────────────────────────────────────────
+function extractPosts(text) {
+  if (!text || !text.trim()) return ['(No content returned — please try again.)'];
+
+  // POST 1: markers
+  let parts = text.split(/\bPOST\s*\d+\s*:/i).map(s => s.trim()).filter(s => s.length > 15);
+  if (parts.length >= 2) return parts.slice(0, 3);
+
+  // Numbered list
+  parts = text.split(/(?:^|\n)\s*\d+[\.\)]\s+/).map(s => s.trim()).filter(s => s.length > 15);
+  if (parts.length >= 2) return parts.slice(0, 3);
+
+  // Double blank lines
+  parts = text.split(/\n{2,}/).map(s => s.trim()).filter(s => s.length > 15);
+  if (parts.length >= 2) return parts.slice(0, 3);
+
+  return [text.trim()];
+}
+
+// ── Generate ──────────────────────────────────────────────────────────────
+async function generate() {
+  const key       = getKey();
+  const postType  = document.getElementById('post-type').value;
+  const notes     = document.getElementById('custom-notes').value.trim();
+  const brand     = BRANDS.find(b => b.id === selectedBrand);
+
+  if (!key || !selectedBrand || !selectedPlatform || !postType) return;
+
+  // UI state
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Generating...';
+  showError('');
+  document.getElementById('results').classList.remove('visible');
+
+  const prompt = `You are a social media copywriter for Taul Equipment Inc., a multi-line agricultural dealership in Cecilia, KY serving rural Central Kentucky (Hardin, Grayson, Meade, LaRue, Hart counties).
+
+Brand: ${brand.label}
+Brand context: ${BRAND_CONTEXT[selectedBrand]}
+Post type requested: ${postType}
+${notes ? 'Extra details: ' + notes : ''}
+Platform: ${selectedPlatform.toUpperCase()}
+Platform instructions: ${PLATFORM_INSTRUCTIONS[selectedPlatform]}
+
+Write exactly 3 distinct post variations. Label them exactly like this:
+
+POST 1:
+(post text)
+
+POST 2:
+(post text)
+
+POST 3:
+(post text)
+
+Make each feel genuinely different in angle or tone. Keep it authentic to a small Kentucky dealership — not corporate.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type':    'application/json',
+        'x-api-key':       key,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model:      'claude-sonnet-4-6',
+        max_tokens: 1024,
+        messages:   [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    }
+
+    const text = (data.content || [])
+      .filter(b => b.type === 'text')
+      .map(b => b.text)
+      .join('\n')
+      .trim();
+
+    if (!text) throw new Error('API returned empty content.');
+
+    const posts = extractPosts(text);
+    renderPosts(posts, brand.label);
+
+  } catch (err) {
+    showError(err.message || 'Unknown error. Check your API key and try again.');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '⚡ &nbsp;Generate 3 Post Options';
+  checkCanGenerate();
+}
+
+// ── Render posts ──────────────────────────────────────────────────────────
+function renderPosts(posts, brandLabel) {
+  const container = document.getElementById('posts-container');
+  container.innerHTML = '';
+
+  document.getElementById('results-label').textContent =
+    `Results — ${brandLabel} · ${selectedPlatform.toUpperCase()}`;
+
+  posts.forEach((post, i) => {
+    const card = document.createElement('div');
+    card.className = 'post-card';
+    card.innerHTML = `
+      <div class="post-num">Option ${i + 1}</div>
+      <div class="post-text">${escHtml(post)}</div>
+      <button class="copy-btn" onclick="copyPost(this, ${JSON.stringify(post)})">Copy Post</button>
+    `;
+    container.appendChild(card);
+  });
+
+  document.getElementById('results').classList.add('visible');
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function copyPost(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'Copy Post';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+function showError(msg) {
+  const box = document.getElementById('error-box');
+  if (msg) {
+    box.innerHTML = '<strong>⚠ Error:</strong> ' + escHtml(msg);
+    box.classList.add('visible');
+  } else {
+    box.classList.remove('visible');
+    box.innerHTML = '';
+  }
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+renderBrands();
+renderPlatforms();
+
+// If key already in session, hide the key section
+if (getKey()) {
+  document.getElementById('key-section').classList.add('hidden');
+}
+</script>
+</body>
+</html>
